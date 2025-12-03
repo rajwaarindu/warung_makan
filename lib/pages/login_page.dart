@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../bindings/auth_binding.dart';
+import '../controllers/admin_controller.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -68,20 +69,30 @@ class _LoginPageState extends State<LoginPage> {
     }
 
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('logged_in_identifier', _identifierController.text.trim());
+    await prefs.setString(
+        'logged_in_identifier', _identifierController.text.trim());
     if (_rememberMe) {
       await prefs.setBool('remember_me', true);
-      await prefs.setString('remember_identifier', _identifierController.text.trim());
+      await prefs.setString(
+          'remember_identifier', _identifierController.text.trim());
     } else {
       await prefs.setBool('remember_me', false);
       await prefs.remove('remember_identifier');
     }
 
+    final isAdminLogin =
+        user.email == AdminController.adminEmail &&
+            _passwordController.text == AdminController.adminPassword;
+
     setState(() {
       _isLoading = false;
     });
 
-    Navigator.pushReplacementNamed(context, '/root');
+    if (isAdminLogin) {
+      Navigator.pushReplacementNamed(context, '/admin');
+    } else {
+      Navigator.pushReplacementNamed(context, '/root');
+    }
   }
 
   @override
@@ -165,7 +176,8 @@ class _LoginPageState extends State<LoginPage> {
                             padding: const EdgeInsets.only(bottom: 12),
                             child: Text(
                               _error!,
-                              style: const TextStyle(color: Colors.yellowAccent),
+                              style: const TextStyle(
+                                  color: Colors.yellowAccent),
                             ),
                           ),
                         Row(
@@ -195,7 +207,8 @@ class _LoginPageState extends State<LoginPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.white,
                               foregroundColor: const Color(0xFF8B0000),
-                              padding: const EdgeInsets.symmetric(vertical: 16),
+                              padding:
+                              const EdgeInsets.symmetric(vertical: 16),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
@@ -204,7 +217,8 @@ class _LoginPageState extends State<LoginPage> {
                                 ? const SizedBox(
                               height: 18,
                               width: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: CircularProgressIndicator(
+                                  strokeWidth: 2),
                             )
                                 : const Text(
                               'Login',

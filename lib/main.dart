@@ -16,6 +16,8 @@ import 'pages/register_page.dart';
 import 'pages/profile_page.dart';
 import 'screens/root_screen.dart';
 import 'models/food_model.dart';
+import 'pages/admin_page.dart';
+
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -66,6 +68,7 @@ class MyApp extends StatelessWidget {
           '/cart': (context) => const CartPage(),
           '/payment': (context) => const PaymentPage(),
           '/profile': (context) => const ProfilePage(),
+          '/admin': (context) => const AdminPage(),
         },
         builder: (context, child) {
           return ConnectivityHandler(

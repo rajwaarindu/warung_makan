@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
+import 'admin_controller.dart';
 
 class AuthController {
   final SupabaseClient _client;
@@ -7,10 +8,10 @@ class AuthController {
   AuthController(this._client);
 
   Future<String?> register(
-    String username,
-    String email,
-    String password,
-  ) async {
+      String username,
+      String email,
+      String password,
+      ) async {
     final trimmedUsername = username.trim();
     final trimmedEmail = email.trim();
 
@@ -51,6 +52,17 @@ class AuthController {
 
   Future<UserModel?> login(String identifier, String password) async {
     final trimmedIdentifier = identifier.trim();
+
+    if (trimmedIdentifier ==
+        AdminController.adminEmail &&
+        password == AdminController.adminPassword) {
+      AdminController.isAdminLoggedIn = true;
+      return UserModel(
+        id: 'admin-local',
+        username: 'Admin',
+        email: AdminController.adminEmail,
+      );
+    }
 
     if (trimmedIdentifier.isEmpty || password.isEmpty) {
       return null;
