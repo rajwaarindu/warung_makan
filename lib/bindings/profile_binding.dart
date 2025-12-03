@@ -1,11 +1,11 @@
-import 'package:hive/hive.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../controllers/profile_controller.dart';
 
 class ProfileBinding {
   static ProfileController? _profileController;
 
   static ProfileController get controller {
-    _profileController ??= ProfileController(Hive.box('users_box'));
+    _profileController ??= ProfileController(Supabase.instance.client);
     return _profileController!;
   }
 }

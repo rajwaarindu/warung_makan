@@ -67,7 +67,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 ElevatedButton(
                   onPressed: () async {
                     final newUsername = textController.text.trim();
-                    final result = await ProfileBinding.controller.updateUsername(newUsername);
+                    final result = await ProfileBinding.controller
+                        .updateUsername(newUsername);
                     if (!mounted) {
                       return;
                     }
@@ -81,7 +82,6 @@ class _ProfilePageState extends State<ProfilePage> {
                           id: _user!.id,
                           username: newUsername,
                           email: _user!.email,
-                          password: _user!.password,
                         );
                       });
                       Navigator.pop(context);
@@ -134,7 +134,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 ElevatedButton(
                   onPressed: () async {
                     final newEmail = textController.text.trim();
-                    final result = await ProfileBinding.controller.updateEmail(newEmail);
+                    final result = await ProfileBinding.controller.updateEmail(
+                      newEmail,
+                    );
                     if (!mounted) {
                       return;
                     }
@@ -148,7 +150,6 @@ class _ProfilePageState extends State<ProfilePage> {
                           id: _user!.id,
                           username: _user!.username,
                           email: newEmail,
-                          password: _user!.password,
                         );
                       });
                       Navigator.pop(context);
@@ -201,7 +202,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 ElevatedButton(
                   onPressed: () async {
                     final newPassword = textController.text;
-                    final result = await ProfileBinding.controller.updatePassword(newPassword);
+                    final result = await ProfileBinding.controller
+                        .updatePassword(newPassword);
                     if (!mounted) {
                       return;
                     }
@@ -210,14 +212,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         errorText = result;
                       });
                     } else {
-                      setState(() {
-                        _user = UserModel(
-                          id: _user!.id,
-                          username: _user!.username,
-                          email: _user!.email,
-                          password: newPassword,
-                        );
-                      });
                       Navigator.pop(context);
                     }
                   },
@@ -270,11 +264,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
             ),
             if (_isLoading)
-              const Expanded(
-                child: Center(
-                  child: CircularProgressIndicator(),
-                ),
-              )
+              const Expanded(child: Center(child: CircularProgressIndicator()))
             else if (_user == null)
               Expanded(
                 child: Center(
@@ -287,7 +277,12 @@ class _ProfilePageState extends State<ProfilePage> {
             else
               Expanded(
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(top: 24, left: 20, right: 20, bottom: 20),
+                  padding: const EdgeInsets.only(
+                    top: 24,
+                    left: 20,
+                    right: 20,
+                    bottom: 20,
+                  ),
                   child: Column(
                     children: [
                       CircleAvatar(
@@ -302,7 +297,10 @@ class _ProfilePageState extends State<ProfilePage> {
                       const SizedBox(height: 12),
                       Text(
                         _user!.username,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
                       ),
                       const SizedBox(height: 6),
                       Text(
@@ -318,7 +316,10 @@ class _ProfilePageState extends State<ProfilePage> {
                         child: Column(
                           children: [
                             ListTile(
-                              leading: const Icon(Icons.person, color: Color(0xFF8B0000)),
+                              leading: const Icon(
+                                Icons.person,
+                                color: Color(0xFF8B0000),
+                              ),
                               title: const Text('Username'),
                               subtitle: Text(_user!.username),
                               trailing: IconButton(
@@ -329,7 +330,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             const Divider(height: 1),
                             ListTile(
-                              leading: const Icon(Icons.email, color: Color(0xFF8B0000)),
+                              leading: const Icon(
+                                Icons.email,
+                                color: Color(0xFF8B0000),
+                              ),
                               title: const Text('Email'),
                               subtitle: Text(_user!.email),
                               trailing: IconButton(
@@ -340,7 +344,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             const Divider(height: 1),
                             ListTile(
-                              leading: const Icon(Icons.lock, color: Color(0xFF8B0000)),
+                              leading: const Icon(
+                                Icons.lock,
+                                color: Color(0xFF8B0000),
+                              ),
                               title: const Text('Password'),
                               subtitle: const Text('********'),
                               trailing: TextButton(
@@ -350,7 +357,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             const SizedBox(height: 12),
                             Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
                               child: SizedBox(
                                 width: double.infinity,
                                 child: ElevatedButton(
@@ -358,7 +368,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: Colors.red,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 12),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(10),
                                     ),
@@ -383,7 +395,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            leading: const Icon(Icons.store, color: Color(0xFF8B0000)),
+                            leading: const Icon(
+                              Icons.store,
+                              color: Color(0xFF8B0000),
+                            ),
                             title: const Text('Info Warung'),
                             subtitle: const Text('Jam buka: 10:00 - 22:00'),
                             onTap: () {},
@@ -394,7 +409,10 @@ class _ProfilePageState extends State<ProfilePage> {
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            leading: const Icon(Icons.phone, color: Color(0xFF8B0000)),
+                            leading: const Icon(
+                              Icons.phone,
+                              color: Color(0xFF8B0000),
+                            ),
                             title: const Text('Hubungi'),
                             subtitle: const Text('+62 812-3456-7890'),
                             onTap: () {},

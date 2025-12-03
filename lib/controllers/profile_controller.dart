@@ -1,33 +1,18 @@
-import 'package:hive/hive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 
 class ProfileController {
-  final Box _usersBox;
+  final SupabaseClient _client;
 
-  ProfileController(this._usersBox);
-
-  Future<MapEntry<dynamic, UserModel>?> _getCurrentUserEntry() async {
-    final prefs = await SharedPreferences.getInstance();
-    final identifier = prefs.getString('logged_in_identifier');
-    if (identifier == null || identifier.isEmpty) {
-      return null;
-    }
-    for (var key in _usersBox.keys) {
-      final value = _usersBox.get(key);
-      if (value is Map) {
-        final user = UserModel.fromMap(value);
-        if (user.username == identifier || user.email == identifier) {
-          return MapEntry(key, user);
-        }
-      }
-    }
-    return null;
-  }
+  ProfileController(this._client);
 
   Future<UserModel?> getCurrentUser() async {
-    final entry = await _getCurrentUserEntry();
-    return entry?.value;
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      return null;
+    }
+    return UserModel.fromSupabaseUser(user);
   }
 
   Future<String?> updateUsername(String newUsername) async {
@@ -36,42 +21,30 @@ class ProfileController {
       return 'Username tidak boleh kosong';
     }
 
-    final entry = await _getCurrentUserEntry();
-    if (entry == null) {
+    final user = _client.auth.currentUser;
+    if (user == null) {
       return 'User tidak ditemukan';
     }
 
-    final currentUser = entry.value;
+    try {
+      final currentMetadata = user.userMetadata ?? {};
+      await _client.auth.updateUser(
+        UserAttributes(data: {...currentMetadata, 'username': trimmed}),
+      );
 
-    if (trimmed == currentUser.username) {
-      return null;
-    }
-
-    for (var value in _usersBox.values) {
-      if (value is Map) {
-        final user = UserModel.fromMap(value);
-        if (user.id != currentUser.id && user.username == trimmed) {
-          return 'Username sudah digunakan';
-        }
+      final prefs = await SharedPreferences.getInstance();
+      final identifier = prefs.getString('logged_in_identifier');
+      if (identifier == user.email ||
+          identifier == user.userMetadata?['username']) {
+        await prefs.setString('logged_in_identifier', trimmed);
       }
+
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Terjadi kesalahan, coba lagi';
     }
-
-    final updatedUser = UserModel(
-      id: currentUser.id,
-      username: trimmed,
-      email: currentUser.email,
-      password: currentUser.password,
-    );
-
-    await _usersBox.put(entry.key, updatedUser.toMap());
-
-    final prefs = await SharedPreferences.getInstance();
-    final identifier = prefs.getString('logged_in_identifier');
-    if (identifier == currentUser.username) {
-      await prefs.setString('logged_in_identifier', trimmed);
-    }
-
-    return null;
   }
 
   Future<String?> updateEmail(String newEmail) async {
@@ -83,42 +56,26 @@ class ProfileController {
       return 'Email tidak valid';
     }
 
-    final entry = await _getCurrentUserEntry();
-    if (entry == null) {
+    final user = _client.auth.currentUser;
+    if (user == null) {
       return 'User tidak ditemukan';
     }
 
-    final currentUser = entry.value;
+    try {
+      await _client.auth.updateUser(UserAttributes(email: trimmed));
 
-    if (trimmed == currentUser.email) {
-      return null;
-    }
-
-    for (var value in _usersBox.values) {
-      if (value is Map) {
-        final user = UserModel.fromMap(value);
-        if (user.id != currentUser.id && user.email == trimmed) {
-          return 'Email sudah digunakan';
-        }
+      final prefs = await SharedPreferences.getInstance();
+      final identifier = prefs.getString('logged_in_identifier');
+      if (identifier == user.email) {
+        await prefs.setString('logged_in_identifier', trimmed);
       }
+
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Terjadi kesalahan, coba lagi';
     }
-
-    final updatedUser = UserModel(
-      id: currentUser.id,
-      username: currentUser.username,
-      email: trimmed,
-      password: currentUser.password,
-    );
-
-    await _usersBox.put(entry.key, updatedUser.toMap());
-
-    final prefs = await SharedPreferences.getInstance();
-    final identifier = prefs.getString('logged_in_identifier');
-    if (identifier == currentUser.email) {
-      await prefs.setString('logged_in_identifier', trimmed);
-    }
-
-    return null;
   }
 
   Future<String?> updatePassword(String newPassword) async {
@@ -129,27 +86,24 @@ class ProfileController {
       return 'Password minimal 6 karakter';
     }
 
-    final entry = await _getCurrentUserEntry();
-    if (entry == null) {
+    final user = _client.auth.currentUser;
+    if (user == null) {
       return 'User tidak ditemukan';
     }
 
-    final currentUser = entry.value;
-
-    final updatedUser = UserModel(
-      id: currentUser.id,
-      username: currentUser.username,
-      email: currentUser.email,
-      password: newPassword,
-    );
-
-    await _usersBox.put(entry.key, updatedUser.toMap());
-
-    return null;
+    try {
+      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    } catch (_) {
+      return 'Terjadi kesalahan, coba lagi';
+    }
   }
 
   Future<void> logout() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('logged_in_identifier');
+    await _client.auth.signOut();
   }
 }

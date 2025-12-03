@@ -1,31 +1,24 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
 class UserModel {
-  final int id;
+  final String id;
   final String username;
   final String email;
-  final String password;
 
   UserModel({
     required this.id,
     required this.username,
     required this.email,
-    required this.password,
   });
 
-  Map<String, dynamic> toMap() {
-    return {
-      'id': id,
-      'username': username,
-      'email': email,
-      'password': password,
-    };
-  }
-
-  factory UserModel.fromMap(Map<dynamic, dynamic> map) {
+  factory UserModel.fromSupabaseUser(User user) {
+    final email = user.email ?? '';
+    final metadata = user.userMetadata ?? {};
+    final username = metadata['username'] as String? ?? '';
     return UserModel(
-      id: map['id'] as int,
-      username: map['username'] as String,
-      email: map['email'] as String,
-      password: map['password'] as String,
+      id: user.id,
+      username: username,
+      email: email,
     );
   }
 }

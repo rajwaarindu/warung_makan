@@ -1,8 +1,23 @@
-class Food {
+// lib/models/food_model.dart
+import 'package:hive/hive.dart';
+
+part 'food_model.g.dart';
+
+@HiveType(typeId: 0)
+class Food extends HiveObject {
+  @HiveField(0)
   final String name;
+
+  @HiveField(1)
   final String price;
+
+  @HiveField(2)
   final String imageUrl;
+
+  @HiveField(3)
   final String category;
+
+  @HiveField(4)
   final String? description;
 
   Food({
@@ -13,7 +28,6 @@ class Food {
     this.description,
   });
 
-  // ✅ Factory untuk data dari API TheMealDB
   factory Food.fromJson(Map<String, dynamic> json) {
     return Food(
       name: json['strMeal'] ?? 'Tidak diketahui',
@@ -22,6 +36,16 @@ class Food {
       category: json['strCategory'] ?? 'makanan',
       description: json['strInstructions'] ?? 'Tidak ada deskripsi',
     );
+  }
+  
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'price': price,
+      'imageUrl': imageUrl,
+      'category': category,
+      'description': description,
+    };
   }
 
   // ✅ Data lokal (Warung Makan Padang)

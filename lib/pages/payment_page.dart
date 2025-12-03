@@ -42,7 +42,9 @@ class _PaymentPageState extends State<PaymentPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Metode pembayaran'),
-          content: const Text('Silakan pilih metode pembayaran terlebih dahulu.'),
+          content: const Text(
+            'Silakan pilih metode pembayaran terlebih dahulu.',
+          ),
           actions: [
             TextButton(
               onPressed: () {
@@ -72,7 +74,9 @@ class _PaymentPageState extends State<PaymentPage> {
           context: context,
           builder: (ctx) => AlertDialog(
             title: const Text('User tidak ditemukan'),
-            content: const Text('Silakan login kembali sebelum melakukan pembayaran.'),
+            content: const Text(
+              'Silakan login kembali sebelum melakukan pembayaran.',
+            ),
             actions: [
               TextButton(
                 onPressed: () {
@@ -133,7 +137,9 @@ class _PaymentPageState extends State<PaymentPage> {
         context: context,
         builder: (ctx) => AlertDialog(
           title: const Text('Terjadi kesalahan'),
-          content: const Text('Gagal menyimpan riwayat pembayaran. Coba lagi nanti.'),
+          content: const Text(
+            'Gagal menyimpan riwayat pembayaran. Coba lagi nanti.',
+          ),
           actions: [
             TextButton(
               onPressed: () {
@@ -166,7 +172,10 @@ class _PaymentPageState extends State<PaymentPage> {
             ),
             const SizedBox(height: 10),
             ListTile(
-              leading: const Icon(Icons.account_balance_wallet, color: Color(0xFF8B0000)),
+              leading: const Icon(
+                Icons.account_balance_wallet,
+                color: Color(0xFF8B0000),
+              ),
               title: const Text('Transfer Bank'),
               trailing: _selectedMethod == 'Transfer Bank'
                   ? const Icon(Icons.check, color: Color(0xFF8B0000))
@@ -207,22 +216,23 @@ class _PaymentPageState extends State<PaymentPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8B0000),
                   foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 50, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 50,
+                    vertical: 14,
+                  ),
                 ),
                 onPressed: _isProcessing ? null : _handlePayment,
                 icon: _isProcessing
                     ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.check_circle_outline),
-                label: Text(
-                  _isProcessing ? 'Memproses...' : 'Bayar Sekarang',
-                ),
+                label: Text(_isProcessing ? 'Memproses...' : 'Bayar Sekarang'),
               ),
             ),
           ],

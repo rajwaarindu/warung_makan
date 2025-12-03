@@ -1,7 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:connectivity_plus/connectivity_plus.dart';
+
 import 'models/cart_model.dart';
 import 'pages/landing_page.dart';
 import 'pages/cart_page.dart';
@@ -10,17 +15,22 @@ import 'pages/login_page.dart';
 import 'pages/register_page.dart';
 import 'pages/profile_page.dart';
 import 'screens/root_screen.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'models/food_model.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
   await Hive.initFlutter();
-  await Hive.openBox('users_box');
+  Hive.registerAdapter(FoodAdapter());
+  await Hive.openBox<Food>('foodsBox');
+
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
+
   runApp(const MyApp());
 }
 
@@ -32,6 +42,7 @@ class MyApp extends StatelessWidget {
     return ChangeNotifierProvider(
       create: (_) => CartModel(),
       child: MaterialApp(
+        navigatorKey: navigatorKey,
         title: 'Warung Makan',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
@@ -51,7 +62,172 @@ class MyApp extends StatelessWidget {
           '/payment': (context) => const PaymentPage(),
           '/profile': (context) => const ProfilePage(),
         },
+        builder: (context, child) {
+          return ConnectivityHandler(
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
       ),
     );
+  }
+}
+
+class ConnectivityHandler extends StatefulWidget {
+  final Widget child;
+
+  const ConnectivityHandler({super.key, required this.child});
+
+  @override
+  State<ConnectivityHandler> createState() => _ConnectivityHandlerState();
+}
+
+class _ConnectivityHandlerState extends State<ConnectivityHandler> {
+  StreamSubscription<List<ConnectivityResult>>? _subscription;
+  bool _dialogShown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkInitialConnection();
+    });
+    _subscription =
+        Connectivity().onConnectivityChanged.listen(_handleConnectivityChange);
+  }
+
+  Future<void> _checkInitialConnection() async {
+    final results = await Connectivity().checkConnectivity();
+    final hasConnection =
+    results.any((result) => result != ConnectivityResult.none);
+    if (!hasConnection) {
+      _showNoConnectionDialog();
+    }
+  }
+
+  void _handleConnectivityChange(List<ConnectivityResult> results) {
+    final hasConnection =
+    results.any((result) => result != ConnectivityResult.none);
+    if (!hasConnection) {
+      _showNoConnectionDialog();
+    }
+  }
+
+  Future<void> _showNoConnectionDialog() async {
+    if (_dialogShown) {
+      return;
+    }
+
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null) {
+      return;
+    }
+
+    _dialogShown = true;
+
+    await showDialog<void>(
+      context: ctx,
+      barrierDismissible: false,
+      barrierColor: Colors.black54,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF8B0000),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 24),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+          contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          title: Row(
+            children: const [
+              Icon(
+                Icons.wifi_off_rounded,
+                color: Colors.white,
+                size: 32,
+              ),
+              SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  'Koneksi Terputus',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Aplikasi Warung Makan membutuhkan koneksi internet untuk berjalan dengan baik.\n'
+                    'Hidupkan Wi-Fi atau data seluler, lalu tekan tombol di bawah.',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 14,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    final results = await Connectivity().checkConnectivity();
+                    final hasConnection = results
+                        .any((result) => result != ConnectivityResult.none);
+                    if (hasConnection) {
+                      Navigator.of(dialogContext).pop();
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF8B0000),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.refresh_rounded,
+                    size: 20,
+                  ),
+                  label: const Text(
+                    'Muat Ulang',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Pastikan sinyal stabil sebelum melanjutkan.',
+                style: TextStyle(
+                  color: Colors.white60,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    _dialogShown = false;
+  }
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return widget.child;
   }
 }

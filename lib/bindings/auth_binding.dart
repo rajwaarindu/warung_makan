@@ -1,11 +1,11 @@
-import 'package:hive/hive.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../controllers/auth_controller.dart';
 
 class AuthBinding {
   static AuthController? _authController;
 
   static AuthController get controller {
-    _authController ??= AuthController(Hive.box('users_box'));
+    _authController ??= AuthController(Supabase.instance.client);
     return _authController!;
   }
 }

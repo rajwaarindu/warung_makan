@@ -1,12 +1,16 @@
-import 'package:hive/hive.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/user_model.dart';
 
 class AuthController {
-  final Box _usersBox;
+  final SupabaseClient _client;
 
-  AuthController(this._usersBox);
+  AuthController(this._client);
 
-  Future<String?> register(String username, String email, String password) async {
+  Future<String?> register(
+    String username,
+    String email,
+    String password,
+  ) async {
     final trimmedUsername = username.trim();
     final trimmedEmail = email.trim();
 
@@ -18,29 +22,31 @@ class AuthController {
       return 'Password minimal 6 karakter';
     }
 
-    for (var value in _usersBox.values) {
-      if (value is Map) {
-        final user = UserModel.fromMap(value);
-        if (user.username == trimmedUsername) {
-          return 'Username sudah digunakan';
-        }
-        if (user.email == trimmedEmail) {
-          return 'Email sudah digunakan';
-        }
+    try {
+      final response = await _client.auth.signUp(
+        email: trimmedEmail,
+        password: password,
+        data: {'username': trimmedUsername},
+      );
+
+      final user = response.user;
+      if (user != null) {
+        await _client.from('profiles').insert({
+          'id': user.id,
+          'username': trimmedUsername,
+          'email': trimmedEmail,
+        });
       }
+
+      return null;
+    } on AuthException catch (e) {
+      if (e.message.toLowerCase().contains('user already registered')) {
+        return 'Email sudah digunakan';
+      }
+      return e.message;
+    } catch (_) {
+      return 'Terjadi kesalahan, coba lagi';
     }
-
-    final id = _usersBox.length + 1;
-
-    final newUser = UserModel(
-      id: id,
-      username: trimmedUsername,
-      email: trimmedEmail,
-      password: password,
-    );
-
-    await _usersBox.put(id, newUser.toMap());
-    return null;
   }
 
   Future<UserModel?> login(String identifier, String password) async {
@@ -50,15 +56,36 @@ class AuthController {
       return null;
     }
 
-    for (var value in _usersBox.values) {
-      if (value is Map) {
-        final user = UserModel.fromMap(value);
-        if ((user.username == trimmedIdentifier || user.email == trimmedIdentifier) && user.password == password) {
-          return user;
-        }
-      }
-    }
+    try {
+      String emailForLogin = trimmedIdentifier;
 
-    return null;
+      if (!trimmedIdentifier.contains('@')) {
+        final profile = await _client
+            .from('profiles')
+            .select('email')
+            .eq('username', trimmedIdentifier)
+            .maybeSingle();
+
+        if (profile == null || profile['email'] == null) {
+          return null;
+        }
+
+        emailForLogin = profile['email'] as String;
+      }
+
+      final response = await _client.auth.signInWithPassword(
+        email: emailForLogin,
+        password: password,
+      );
+      final user = response.user;
+      if (user == null) {
+        return null;
+      }
+      return UserModel.fromSupabaseUser(user);
+    } on AuthException catch (_) {
+      return null;
+    } catch (_) {
+      return null;
+    }
   }
 }
