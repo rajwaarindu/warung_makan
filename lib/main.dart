@@ -26,6 +26,11 @@ Future<void> main() async {
   Hive.registerAdapter(FoodAdapter());
   await Hive.openBox<Food>('foodsBox');
 
+  final box = Hive.box<Food>('foodsBox');
+  if (box.isEmpty && Food.sampleData.isNotEmpty) {
+    box.add(Food.sampleData.first);
+  }
+
   await Supabase.initialize(
     url: dotenv.env['SUPABASE_URL']!,
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,

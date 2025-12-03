@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 
-import '../controllers/api_controller.dart';
+import '../controllers/food_controller.dart';
 import '../models/cart_model.dart';
 import '../models/food_model.dart';
 import '../pages/detail_page.dart';
@@ -18,18 +19,19 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _selectedIndex = 0;
 
-  final ApiController apiController = Get.put(ApiController());
+  final FoodController foodController = Get.put(FoodController());
   int? selectedIndex;
-
-  late final List<Widget> _pages = [
-    const HomePage(),
-    _buildOfflineMenu(),
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _pages[_selectedIndex],
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: [
+          const HomePage(),
+          _buildOfflineMenu(),
+        ],
+      ),
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         selectedItemColor: const Color(0xFF8B0000),
@@ -50,13 +52,21 @@ class _RootScreenState extends State<RootScreen> {
   }
 
   Widget _buildOfflineMenu() {
-    final foods = Food.sampleData;
+    final box = Hive.box<Food>('foodsBox');
+    List<Food> foods;
+
+    if (box.isNotEmpty) {
+      foods = box.values.toList();
+    } else {
+      foods = [Food.sampleData.first];
+    }
+
     final cart = Provider.of<CartModel>(context);
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Daftar Menu'),
+        title: const Text('Menu Offline'),
         backgroundColor: const Color(0xFF8B0000),
         foregroundColor: Colors.white,
         actions: [
@@ -100,12 +110,12 @@ class _RootScreenState extends State<RootScreen> {
       ),
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final double maxCardWidth = 250;
+          const double maxCardWidth = 250;
 
           return GridView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: foods.length,
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: maxCardWidth,
               childAspectRatio: 0.78,
               crossAxisSpacing: 12,
@@ -119,6 +129,7 @@ class _RootScreenState extends State<RootScreen> {
                 onTapDown: (_) => setState(() => selectedIndex = index),
                 onTapUp: (_) {
                   Future.delayed(const Duration(milliseconds: 300), () {
+                    if (!mounted) return;
                     setState(() => selectedIndex = null);
                   });
                   Navigator.push(
@@ -130,7 +141,8 @@ class _RootScreenState extends State<RootScreen> {
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeInOut,
-                  transform: Matrix4.identity()..scale(isSelected ? 1.05 : 1.0),
+                  transform:
+                  Matrix4.identity()..scale(isSelected ? 1.05 : 1.0),
                   decoration: BoxDecoration(
                     color: isSelected
                         ? Colors.red.withOpacity(0.15)
@@ -156,7 +168,11 @@ class _RootScreenState extends State<RootScreen> {
                             food.imageUrl,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
-                            const Icon(Icons.fastfood, size: 60, color: Colors.grey),
+                            const Icon(
+                              Icons.fastfood,
+                              size: 60,
+                              color: Colors.grey,
+                            ),
                           ),
                         ),
                       ),
@@ -175,7 +191,8 @@ class _RootScreenState extends State<RootScreen> {
                             const SizedBox(height: 4),
                             Text(
                               food.price,
-                              style: const TextStyle(color: Colors.redAccent),
+                              style:
+                              const TextStyle(color: Colors.redAccent),
                             ),
                           ],
                         ),
