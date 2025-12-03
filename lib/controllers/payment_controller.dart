@@ -9,6 +9,7 @@ class PaymentController {
     required String orderedItems,
     required double cost,
     required String paymentMethod,
+    required String address, // 👈 tambahan
   }) async {
     await _client.from('payment_history').insert({
       'username': username,
@@ -17,6 +18,7 @@ class PaymentController {
       'cost': cost,
       'payment_method': paymentMethod,
       'paid_when': DateTime.now().toIso8601String(),
+      'Address': address, // 👈 simpan ke kolom "Address"
     });
   }
 }

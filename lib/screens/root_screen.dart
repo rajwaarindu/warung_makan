@@ -28,8 +28,10 @@ class _RootScreenState extends State<RootScreen> {
       body: IndexedStack(
         index: _selectedIndex,
         children: [
+          // Tab 0: Menu API (pakai ApiController di home_page.dart)
           const HomePage(),
-          _buildOfflineMenu(),
+          // Tab 1: Menu Lokal (Supabase + Hive fallback)
+          _buildLocalMenu(),
         ],
       ),
       bottomNavigationBar: BottomNavigationBar(
@@ -51,22 +53,13 @@ class _RootScreenState extends State<RootScreen> {
     );
   }
 
-  Widget _buildOfflineMenu() {
-    final box = Hive.box<Food>('foodsBox');
-    List<Food> foods;
-
-    if (box.isNotEmpty) {
-      foods = box.values.toList();
-    } else {
-      foods = [Food.sampleData.first];
-    }
-
+  Widget _buildLocalMenu() {
     final cart = Provider.of<CartModel>(context);
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Menu Offline'),
+        title: const Text('Menu Lokal'),
         backgroundColor: const Color(0xFF8B0000),
         foregroundColor: Colors.white,
         actions: [
@@ -108,103 +101,170 @@ class _RootScreenState extends State<RootScreen> {
           ),
         ],
       ),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          const double maxCardWidth = 250;
+      body: Obx(() {
+        if (foodController.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
 
-          return GridView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: foods.length,
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: maxCardWidth,
-              childAspectRatio: 0.78,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemBuilder: (context, index) {
-              final food = foods[index];
-              final isSelected = selectedIndex == index;
+        // 1) Coba pakai data dari Supabase dulu
+        final List<Food> remoteFoods = foodController.foods;
+        if (remoteFoods.isNotEmpty) {
+          return _buildFoodGrid(remoteFoods);
+        }
 
-              return GestureDetector(
-                onTapDown: (_) => setState(() => selectedIndex = index),
-                onTapUp: (_) {
-                  Future.delayed(const Duration(milliseconds: 300), () {
-                    if (!mounted) return;
-                    setState(() => selectedIndex = null);
-                  });
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => DetailPage(food: food)),
-                  );
-                },
-                onTapCancel: () => setState(() => selectedIndex = null),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  transform:
-                  Matrix4.identity()..scale(isSelected ? 1.05 : 1.0),
-                  decoration: BoxDecoration(
-                    color: isSelected
-                        ? Colors.red.withOpacity(0.15)
-                        : Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.1),
-                        blurRadius: 6,
-                        offset: const Offset(2, 2),
-                      ),
-                    ],
+        // 2) Kalau Supabase kosong (gagal/offline) → pakai Hive 4 menu lokal
+        final box = Hive.box<Food>('foodsBox');
+        List<Food> offlineFoods;
+        if (box.isNotEmpty) {
+          offlineFoods = box.values.toList();
+        } else {
+          offlineFoods = Food.sampleData;
+        }
+
+        if (offlineFoods.isEmpty) {
+          // fallback terakhir → info + tombol reload supabase
+          return Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Belum ada menu lokal yang tersimpan.',
+                  style: TextStyle(color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  onPressed: foodController.loadFoods,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF8B0000),
+                    foregroundColor: Colors.white,
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: ClipRRect(
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(12),
-                          ),
-                          child: Image.network(
-                            food.imageUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) =>
-                            const Icon(
-                              Icons.fastfood,
-                              size: 60,
-                              color: Colors.grey,
-                            ),
-                          ),
+                  child: const Text('Muat dari Server'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return _buildFoodGrid(offlineFoods, isOffline: true);
+      }),
+    );
+  }
+
+  Widget _buildFoodGrid(List<Food> foods, {bool isOffline = false}) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const double maxCardWidth = 250;
+
+        return Column(
+          children: [
+            if (isOffline)
+              const Padding(
+                padding: EdgeInsets.only(top: 8.0),
+                child: Text(
+                  'Menampilkan menu lokal (offline)',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+              ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.all(16),
+                itemCount: foods.length,
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: maxCardWidth,
+                  childAspectRatio: 0.78,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                ),
+                itemBuilder: (context, index) {
+                  final food = foods[index];
+                  final isSelected = selectedIndex == index;
+
+                  return GestureDetector(
+                    onTapDown: (_) => setState(() => selectedIndex = index),
+                    onTapUp: (_) {
+                      Future.delayed(const Duration(milliseconds: 300), () {
+                        if (!mounted) return;
+                        setState(() => selectedIndex = null);
+                      });
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => DetailPage(food: food),
                         ),
+                      );
+                    },
+                    onTapCancel: () => setState(() => selectedIndex = null),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeInOut,
+                      transform: Matrix4.identity()
+                        ..scale(isSelected ? 1.05 : 1.0),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? Colors.red.withOpacity(0.15)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 6,
+                            offset: const Offset(2, 2),
+                          ),
+                        ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.all(8.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              food.name,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 16,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(
+                            child: ClipRRect(
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(12),
+                              ),
+                              child: Image.network(
+                                food.imageUrl,
+                                fit: BoxFit.cover,
+                                errorBuilder:
+                                    (context, error, stackTrace) =>
+                                const Icon(
+                                  Icons.fastfood,
+                                  size: 60,
+                                  color: Colors.grey,
+                                ),
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            Text(
-                              food.price,
-                              style:
-                              const TextStyle(color: Colors.redAccent),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(8.0),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  food.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  food.price,
+                                  style: const TextStyle(
+                                    color: Colors.redAccent,
+                                  ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          );
-        },
-      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

@@ -30,7 +30,7 @@ Future<void> main() async {
 
   final box = Hive.box<Food>('foodsBox');
   if (box.isEmpty && Food.sampleData.isNotEmpty) {
-    box.add(Food.sampleData.first);
+    box.addAll(Food.sampleData);
   }
 
   await Supabase.initialize(

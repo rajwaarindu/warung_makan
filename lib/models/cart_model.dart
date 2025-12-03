@@ -6,13 +6,29 @@ class CartModel extends ChangeNotifier {
 
   List<Food> get items => _items;
 
+  List<Food> get uniqueItems {
+    final Map<String, Food> seen = {};
+    for (final item in _items) {
+      seen[item.name] = item;
+    }
+    return seen.values.toList();
+  }
+
   void addToCart(Food food) {
     _items.add(food);
     notifyListeners();
   }
 
+  void decreaseQuantity(Food food) {
+    final index = _items.lastIndexWhere((f) => f.name == food.name);
+    if (index != -1) {
+      _items.removeAt(index);
+      notifyListeners();
+    }
+  }
+
   void removeFromCart(Food food) {
-    _items.remove(food);
+    _items.removeWhere((f) => f.name == food.name);
     notifyListeners();
   }
 
@@ -21,17 +37,37 @@ class CartModel extends ChangeNotifier {
     notifyListeners();
   }
 
-  // ✅ Tambahkan getter totalPrice agar bisa dipanggil di CartPage
   double get totalPrice {
     double total = 0;
     for (var item in _items) {
-      // Ambil angka dari string "Rp 25.000" -> 25000
       final clean = item.price.replaceAll(RegExp(r'[^0-9]'), '');
       total += double.tryParse(clean) ?? 0;
     }
     return total;
   }
 
-  // ✅ Tambahan opsional: menghitung jumlah item
+  int quantityOf(Food food) {
+    return _items.where((f) => f.name == food.name).length;
+  }
+
   int get itemCount => _items.length;
+
+  Food? get mostPopularFood {
+    if (_items.isEmpty) {
+      return null;
+    }
+    final Map<String, int> counts = {};
+    Food? candidate;
+    int best = 0;
+    for (final item in _items) {
+      final key = item.name;
+      final count = (counts[key] ?? 0) + 1;
+      counts[key] = count;
+      if (count > best) {
+        best = count;
+        candidate = item;
+      }
+    }
+    return candidate;
+  }
 }

@@ -2,33 +2,47 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:provider/provider.dart';
 
-import '../controllers/food_controller.dart';
-import '../models/cart_model.dart';
 import '../models/food_model.dart';
-import 'detail_page.dart';
+import '../widgets/food_card.dart';
+import '../controllers/api_controller.dart';
+import '../models/cart_model.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+  late TabController _tabController;
+  final ApiController apiController = Get.put(ApiController());
+  final TextEditingController searchCtrl = TextEditingController(text: "chicken");
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final FoodController controller = Get.find<FoodController>();
     final cart = Provider.of<CartModel>(context);
 
     return Scaffold(
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        title: const Text('Menu Warung Makan'),
+        title: const Text('Daftar Menu'),
         backgroundColor: const Color(0xFF8B0000),
         foregroundColor: Colors.white,
         actions: [
           Stack(
             children: [
               IconButton(
-                icon: const Icon(Icons.shopping_cart_outlined),
                 onPressed: () {
                   Navigator.pushNamed(context, '/cart');
                 },
+                icon: const Icon(Icons.shopping_cart_outlined),
               ),
               if (cart.items.isNotEmpty)
                 Positioned(
@@ -59,144 +73,124 @@ class HomePage extends StatelessWidget {
             icon: const Icon(Icons.person_outline),
           ),
         ],
+        bottom: TabBar(
+          controller: _tabController,
+          labelColor: Colors.white,
+          unselectedLabelColor: Colors.white70,
+          indicatorColor: Colors.yellowAccent,
+          indicatorWeight: 3,
+          tabs: const [
+            Tab(text: "Makanan"),
+            Tab(text: "Minuman"),
+          ],
+        ),
       ),
-      body: Obx(() {
-        if (controller.isLoading.value) {
-          return const Center(
-            child: CircularProgressIndicator(),
-          );
-        }
-
-        if (controller.errorMessage.value != null) {
-          return Center(
+      backgroundColor: Colors.white,
+      body: Column(
+        children: [
+          Container(
+            color: const Color(0xFFF9F9F9),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  controller.errorMessage.value!,
-                  style: const TextStyle(color: Colors.red),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: searchCtrl,
+                        decoration: const InputDecoration(
+                          labelText: "Cari Makanan (contoh: chicken)",
+                          border: OutlineInputBorder(),
+                          prefixIcon: Icon(Icons.search),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Obx(
+                          () => ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: apiController.useDio.value
+                              ? Colors.blueAccent
+                              : Colors.grey,
+                        ),
+                        onPressed: apiController.toggleLibrary,
+                        icon: const Icon(Icons.swap_horiz),
+                        label: Text(apiController.useDio.value ? "Dio" : "HTTP"),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: controller.loadFoods,
+                const SizedBox(height: 10),
+                ElevatedButton.icon(
+                  icon: const Icon(Icons.cloud_download),
+                  label: const Text("Uji API Call"),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF8B0000),
-                    foregroundColor: Colors.white,
+                    backgroundColor: Colors.green,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                  child: const Text('Coba Lagi'),
+                  onPressed: () => apiController.fetchFoods(searchCtrl.text),
                 ),
               ],
             ),
-          );
-        }
+          ),
+          Expanded(
+            child: Obx(() {
+              if (apiController.isLoading.value) {
+                return const Center(child: CircularProgressIndicator());
+              }
 
-        final List<Food> foods = controller.foods;
-        if (foods.isEmpty) {
-          return Center(
-            child: ElevatedButton(
-              onPressed: controller.loadFoods,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF8B0000),
-                foregroundColor: Colors.white,
-              ),
-              child: const Text('Muat Menu'),
-            ),
-          );
-        }
+              final fetchedFoods = apiController.foods;
 
-        return LayoutBuilder(
-          builder: (context, constraints) {
-            const double maxCardWidth = 250;
-
-            return GridView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: foods.length,
-              gridDelegate:
-              const SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: maxCardWidth,
-                childAspectRatio: 0.78,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
-              itemBuilder: (context, index) {
-                final food = foods[index];
-
-                return GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => DetailPage(food: food),
+              return TabBarView(
+                controller: _tabController,
+                children: [
+                  ListView(
+                    children: [
+                      if (fetchedFoods.isNotEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                          child: Center(
+                            child: Text(
+                              "Menampilkan data dari API",
+                              style: TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ),
+                        ),
+                      SizedBox(
+                        height: MediaQuery.of(context).size.height * 0.7,
+                        child: _buildFoodGrid(fetchedFoods),
                       ),
-                    );
-                  },
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
-                          blurRadius: 6,
-                          offset: const Offset(2, 2),
-                        ),
-                      ],
-                    ),
-                    child: Column(
-                      crossAxisAlignment:
-                      CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: ClipRRect(
-                            borderRadius:
-                            const BorderRadius.vertical(
-                              top: Radius.circular(12),
-                            ),
-                            child: Image.network(
-                              food.imageUrl,
-                              fit: BoxFit.cover,
-                              errorBuilder:
-                                  (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.fastfood,
-                                size: 60,
-                                color: Colors.grey,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(
-                            crossAxisAlignment:
-                            CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                food.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                food.price,
-                                style: const TextStyle(
-                                  color: Colors.redAccent,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
+                    ],
+                  ),
+                  const Center(
+                    child: Text(
+                      "Belum ada data minuman di API ini",
+                      style: TextStyle(color: Colors.grey),
                     ),
                   ),
-                );
-              },
-            );
-          },
-        );
-      }),
+                ],
+              );
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFoodGrid(List<Food> items) {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: GridView.builder(
+        physics: const BouncingScrollPhysics(),
+        itemCount: items.length,
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          crossAxisSpacing: 12,
+          mainAxisSpacing: 12,
+          childAspectRatio: 0.78,
+        ),
+        itemBuilder: (context, index) => FoodCard(food: items[index]),
+      ),
     );
   }
 }
