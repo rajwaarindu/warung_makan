@@ -6,6 +6,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/cart_model.dart';
 import 'pages/landing_page.dart';
@@ -17,7 +18,6 @@ import 'pages/profile_page.dart';
 import 'screens/root_screen.dart';
 import 'models/food_model.dart';
 import 'pages/admin_page.dart';
-
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -38,11 +38,21 @@ Future<void> main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
-  runApp(const MyApp());
+  final prefs = await SharedPreferences.getInstance();
+  final isAdminLoggedIn = prefs.getBool('is_admin_logged_in') ?? false;
+  final hasSupabaseSession = Supabase.instance.client.auth.currentSession != null;
+
+  final initialRoute = isAdminLoggedIn
+      ? '/admin'
+      : (hasSupabaseSession ? '/root' : '/');
+
+  runApp(MyApp(initialRoute: initialRoute));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final String initialRoute;
+
+  const MyApp({super.key, required this.initialRoute});
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +69,7 @@ class MyApp extends StatelessWidget {
             foregroundColor: Colors.white,
           ),
         ),
-        initialRoute: '/',
+        initialRoute: initialRoute,
         routes: {
           '/': (context) => const LandingPage(),
           '/login': (context) => const LoginPage(),
