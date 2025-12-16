@@ -9,15 +9,9 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'models/cart_model.dart';
-import 'pages/landing_page.dart';
-import 'pages/cart_page.dart';
-import 'pages/payment_page.dart';
-import 'pages/login_page.dart';
-import 'pages/register_page.dart';
-import 'pages/profile_page.dart';
-import 'screens/root_screen.dart';
 import 'models/food_model.dart';
-import 'pages/admin_page.dart';
+import 'routes/app_routes.dart';
+import 'routes/app_pages.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
@@ -43,8 +37,8 @@ Future<void> main() async {
   final hasSupabaseSession = Supabase.instance.client.auth.currentSession != null;
 
   final initialRoute = isAdminLoggedIn
-      ? '/admin'
-      : (hasSupabaseSession ? '/root' : '/');
+      ? AppRoutes.admin
+      : (hasSupabaseSession ? AppRoutes.root : AppRoutes.landing);
 
   runApp(MyApp(initialRoute: initialRoute));
 }
@@ -70,16 +64,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
         initialRoute: initialRoute,
-        routes: {
-          '/': (context) => const LandingPage(),
-          '/login': (context) => const LoginPage(),
-          '/register': (context) => const RegisterPage(),
-          '/root': (context) => const RootScreen(),
-          '/cart': (context) => const CartPage(),
-          '/payment': (context) => const PaymentPage(),
-          '/profile': (context) => const ProfilePage(),
-          '/admin': (context) => const AdminPage(),
-        },
+        routes: AppPages.routes,
         builder: (context, child) {
           return ConnectivityHandler(
             child: child ?? const SizedBox.shrink(),
@@ -194,8 +179,8 @@ class _ConnectivityHandlerState extends State<ConnectivityHandler> {
                 child: ElevatedButton.icon(
                   onPressed: () async {
                     final results = await Connectivity().checkConnectivity();
-                    final hasConnection = results
-                        .any((result) => result != ConnectivityResult.none);
+                    final hasConnection =
+                    results.any((result) => result != ConnectivityResult.none);
                     if (hasConnection) {
                       Navigator.of(dialogContext).pop();
                     }
