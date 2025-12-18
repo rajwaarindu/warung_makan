@@ -1,0 +1,186 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+
+import '../controllers/notif_controller.dart';
+
+class NotifPage extends GetView<NotifController> {
+  const NotifPage({super.key});
+
+  static const Color _primary = Color(0xFF8B0000);
+  static const Color _bg = Color(0xFFF6F6F8);
+
+  @override
+  Widget build(BuildContext context) {
+    final money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final dateFmt = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+
+    return Scaffold(
+      backgroundColor: _bg,
+      appBar: AppBar(
+        title: const Text('Notifikasi'),
+        backgroundColor: _primary,
+        foregroundColor: Colors.white,
+      ),
+      body: Obx(() {
+        if (controller.isLoading.value) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final err = controller.errorMessage.value;
+        if (err != null && controller.orders.isEmpty) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(err, textAlign: TextAlign.center),
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: controller.refresh,
+          child: controller.orders.isEmpty
+              ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(14),
+                  children: const [
+                    _EmptyCard(),
+                  ],
+                )
+              : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(14),
+                  itemCount: controller.orders.length,
+                  itemBuilder: (context, i) {
+                    final o = controller.orders[i];
+
+                    final title = 'Status: ${o.status}';
+                    final subtitle =
+                        '${o.foodOrdered}\n${money.format(o.cost)} • ${o.paymentMethod}\n${dateFmt.format(o.paidWhen.toLocal())}'
+                        '${(o.address != null && o.address!.trim().isNotEmpty) ? '\nAlamat: ${o.address}' : ''}';
+
+                    return _notifCard(
+                      title: title,
+                      subtitle: subtitle,
+                      icon: Icons.receipt_long_rounded,
+                    );
+                  },
+                ),
+        );
+      }),
+    );
+  }
+
+  Widget _notifCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
+          BoxShadow(
+            blurRadius: 18,
+            offset: Offset(0, 10),
+            color: Color(0x14000000),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            height: 44,
+            width: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(icon, color: const Color(0xFF6B7280)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 15,
+                    color: Color(0xFF111827),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: Color(0xFF6B7280),
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyCard extends StatelessWidget {
+  const _EmptyCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: const [
+          BoxShadow(
+            blurRadius: 18,
+            offset: Offset(0, 10),
+            color: Color(0x14000000),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Container(
+            height: 54,
+            width: 54,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF3F4F6),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(Icons.notifications_off_rounded, color: Color(0xFF6B7280)),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'Belum ada notifikasi.',
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 16,
+              color: Color(0xFF111827),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Tarik ke bawah untuk refresh.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF6B7280),
+              height: 1.35,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

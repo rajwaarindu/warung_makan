@@ -14,15 +14,20 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin {
+class _HomePageState extends State<HomePage>
+    with SingleTickerProviderStateMixin {
   static const Color _primary = Color(0xFF8B0000);
   static const Color _bg = Color(0xFFF6F6F8);
 
   late TabController _tabController;
   final ApiController apiController = Get.put(ApiController());
 
-  final TextEditingController _foodSearchCtrl = TextEditingController(text: "chicken");
-  final TextEditingController _drinkSearchCtrl = TextEditingController(text: "tea");
+  final TextEditingController _foodSearchCtrl = TextEditingController(
+    text: "chicken",
+  );
+  final TextEditingController _drinkSearchCtrl = TextEditingController(
+    text: "tea",
+  );
 
   final ScrollController _scrollController = ScrollController();
 
@@ -85,6 +90,13 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
         foregroundColor: Colors.white,
         actions: [
           _ScaleTap(
+            onTap: () => Navigator.pushNamed(context, '/notification'),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Icon(Icons.notifications_none_rounded),
+            ),
+          ),
+          _ScaleTap(
             onTap: () => Navigator.pushNamed(context, '/cart'),
             child: Stack(
               alignment: Alignment.center,
@@ -98,7 +110,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                     right: 6,
                     top: 10,
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(999),
@@ -158,8 +173,7 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   Tab(text: "Makanan"),
                   Tab(text: "Minuman"),
                 ],
-              )
-
+              ),
             ),
           ),
         ),
@@ -185,7 +199,9 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             decoration: BoxDecoration(
                               color: const Color(0xFFF3F4F6),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: const Color(0x11000000)),
+                              border: Border.all(
+                                color: const Color(0x11000000),
+                              ),
                             ),
                             child: TextField(
                               key: ValueKey(isFoodTab),
@@ -199,10 +215,15 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                                 }
                               },
                               decoration: InputDecoration(
-                                hintText: isFoodTab ? "Cari makanan (contoh: chicken)" : "Cari minuman (contoh: tea)",
+                                hintText: isFoodTab
+                                    ? "Cari makanan (contoh: chicken)"
+                                    : "Cari minuman (contoh: tea)",
                                 border: InputBorder.none,
                                 prefixIcon: const Icon(Icons.search),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 14,
+                                ),
                               ),
                             ),
                           ),
@@ -215,9 +236,14 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             child: AnimatedContainer(
                               duration: const Duration(milliseconds: 220),
                               curve: Curves.easeOutCubic,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
+                              ),
                               decoration: BoxDecoration(
-                                color: isDio ? const Color(0xFF2563EB) : const Color(0xFF111827),
+                                color: isDio
+                                    ? const Color(0xFF2563EB)
+                                    : const Color(0xFF111827),
                                 borderRadius: BorderRadius.circular(16),
                                 boxShadow: const [
                                   BoxShadow(
@@ -230,7 +256,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.swap_horiz, size: 18, color: Colors.white),
+                                  const Icon(
+                                    Icons.swap_horiz,
+                                    size: 18,
+                                    color: Colors.white,
+                                  ),
                                   const SizedBox(width: 8),
                                   AnimatedSwitcher(
                                     duration: const Duration(milliseconds: 200),
@@ -255,23 +285,32 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                       children: [
                         Expanded(
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFFF9FAFB),
                               borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0x11000000)),
+                              border: Border.all(
+                                color: const Color(0x11000000),
+                              ),
                             ),
                             child: Row(
                               children: [
                                 Icon(
-                                  isFoodTab ? Icons.restaurant_menu : Icons.local_cafe,
+                                  isFoodTab
+                                      ? Icons.restaurant_menu
+                                      : Icons.local_cafe,
                                   size: 18,
                                   color: const Color(0xFF6B7280),
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    isFoodTab ? "Default: chicken" : "Default: tea",
+                                    isFoodTab
+                                        ? "Default: chicken"
+                                        : "Default: tea",
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
@@ -294,7 +333,10 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             }
                           },
                           child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
                             decoration: BoxDecoration(
                               color: const Color(0xFF16A34A),
                               borderRadius: BorderRadius.circular(16),
@@ -309,7 +351,11 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: const [
-                                Icon(Icons.cloud_download, size: 18, color: Colors.white),
+                                Icon(
+                                  Icons.cloud_download,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
                                 SizedBox(width: 8),
                                 Text(
                                   "Fetch",
@@ -339,7 +385,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   isLoadingRx: apiController.isLoadingFoods,
                   hasMoreRx: apiController.hasMoreFoods,
                   isLoadingMoreRx: apiController.isLoadingMoreFoods,
-                  onRefresh: () async => apiController.fetchFoods(_foodSearchCtrl.text),
+                  onRefresh: () async =>
+                      apiController.fetchFoods(_foodSearchCtrl.text),
                   emptyText: "Tidak ada data makanan.",
                 ),
                 _TabGrid(
@@ -348,7 +395,8 @@ class _HomePageState extends State<HomePage> with SingleTickerProviderStateMixin
                   isLoadingRx: apiController.isLoadingDrinks,
                   hasMoreRx: apiController.hasMoreDrinks,
                   isLoadingMoreRx: apiController.isLoadingMoreDrinks,
-                  onRefresh: () async => apiController.fetchDrinks(_drinkSearchCtrl.text),
+                  onRefresh: () async =>
+                      apiController.fetchDrinks(_drinkSearchCtrl.text),
                   emptyText: "Tidak ada data minuman.",
                 ),
               ],
@@ -393,75 +441,83 @@ class _TabGrid extends StatelessWidget {
             onRefresh: onRefresh,
             child: items.isEmpty && !loading
                 ? ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(18, 28, 18, 18),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: const [
-                      BoxShadow(
-                        blurRadius: 18,
-                        offset: Offset(0, 10),
-                        color: Color(0x14000000),
-                      ),
-                    ],
-                  ),
-                  child: Column(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(18, 28, 18, 18),
                     children: [
                       Container(
-                        height: 54,
-                        width: 54,
+                        padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF3F4F6),
-                          borderRadius: BorderRadius.circular(18),
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(22),
+                          boxShadow: const [
+                            BoxShadow(
+                              blurRadius: 18,
+                              offset: Offset(0, 10),
+                              color: Color(0x14000000),
+                            ),
+                          ],
                         ),
-                        child: const Icon(Icons.search_off, color: Color(0xFF6B7280)),
-                      ),
-                      const SizedBox(height: 12),
-                      Text(
-                        emptyText,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                          color: Color(0xFF111827),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      const Text(
-                        "Tarik ke bawah untuk refresh.",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Color(0xFF6B7280),
-                          height: 1.35,
+                        child: Column(
+                          children: [
+                            Container(
+                              height: 54,
+                              width: 54,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF3F4F6),
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: const Icon(
+                                Icons.search_off,
+                                color: Color(0xFF6B7280),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              emptyText,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 16,
+                                color: Color(0xFF111827),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const Text(
+                              "Tarik ke bawah untuk refresh.",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Color(0xFF6B7280),
+                                height: 1.35,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ),
-              ],
-            )
+                  )
                 : Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: _buildGrid(items, hasMore, isLoadingMore, scrollController),
-            ),
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    child: _buildGrid(
+                      items,
+                      hasMore,
+                      isLoadingMore,
+                      scrollController,
+                    ),
+                  ),
           ),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 220),
             child: loading
                 ? Container(
-              key: const ValueKey('loading'),
-              color: Colors.black.withOpacity(0.05),
-              child: const Center(
-                child: SizedBox(
-                  height: 26,
-                  width: 26,
-                  child: CircularProgressIndicator(strokeWidth: 2.4),
-                ),
-              ),
-            )
+                    key: const ValueKey('loading'),
+                    color: Colors.black.withOpacity(0.05),
+                    child: const Center(
+                      child: SizedBox(
+                        height: 26,
+                        width: 26,
+                        child: CircularProgressIndicator(strokeWidth: 2.4),
+                      ),
+                    ),
+                  )
                 : const SizedBox.shrink(key: ValueKey('idle')),
           ),
         ],
@@ -470,16 +526,18 @@ class _TabGrid extends StatelessWidget {
   }
 
   Widget _buildGrid(
-      List<Food> items,
-      bool hasMore,
-      bool isLoadingMore,
-      ScrollController controller,
-      ) {
+    List<Food> items,
+    bool hasMore,
+    bool isLoadingMore,
+    ScrollController controller,
+  ) {
     final extra = (hasMore || isLoadingMore) ? 1 : 0;
 
     return GridView.builder(
       controller: controller,
-      physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      physics: const BouncingScrollPhysics(
+        parent: AlwaysScrollableScrollPhysics(),
+      ),
       itemCount: items.length + extra,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
@@ -493,7 +551,8 @@ class _TabGrid extends StatelessWidget {
             tween: Tween(begin: 0.96, end: 1),
             duration: const Duration(milliseconds: 260),
             curve: Curves.easeOutCubic,
-            builder: (context, v, child) => Transform.scale(scale: v, child: child),
+            builder: (context, v, child) =>
+                Transform.scale(scale: v, child: child),
             child: FoodCard(food: items[index]),
           );
         }

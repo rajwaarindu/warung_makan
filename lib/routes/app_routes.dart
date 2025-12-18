@@ -7,4 +7,5 @@ class AppRoutes {
   static const payment = '/payment';
   static const profile = '/profile';
   static const admin = '/admin';
+  static const notification = '/notification';
 }

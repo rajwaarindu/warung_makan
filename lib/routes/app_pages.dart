@@ -8,6 +8,7 @@ import '../pages/cart_page.dart';
 import '../pages/payment_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/admin_page.dart';
+import '../pages/notif_page.dart';
 import 'app_routes.dart';
 
 class AppPages {
@@ -20,5 +21,6 @@ class AppPages {
     AppRoutes.payment: (context) => const PaymentPage(),
     AppRoutes.profile: (context) => const ProfilePage(),
     AppRoutes.admin: (context) => const AdminPage(),
+    AppRoutes.notification: (context) => const NotifPage(),
   };
 }
