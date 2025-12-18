@@ -7,6 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import '/controllers/admin_controller.dart';
 
 import 'models/cart_model.dart';
 import 'models/food_model.dart';
@@ -17,6 +19,7 @@ final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting('id_ID', null);
   await dotenv.load(fileName: ".env");
   await Hive.initFlutter();
   Hive.registerAdapter(FoodAdapter());
@@ -34,6 +37,7 @@ Future<void> main() async {
 
   final prefs = await SharedPreferences.getInstance();
   final isAdminLoggedIn = prefs.getBool('is_admin_logged_in') ?? false;
+  AdminController.isAdminLoggedIn = isAdminLoggedIn;
   final hasSupabaseSession = Supabase.instance.client.auth.currentSession != null;
 
   final initialRoute = isAdminLoggedIn
