@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "777204379614",
+    "project_id": "warung-makan-d777d",
+    "storage_bucket": "warung-makan-d777d.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:777204379614:android:4cf39c9c8a8fd4ef66b74f",
+        "android_client_info": {
+          "package_name": "com.example.warung_makan"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCraK30aOffCjqXEUDPLcYW9X628NbDHH4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

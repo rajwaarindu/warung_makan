@@ -1,5 +1,12 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'firebase_options.dart';
+import './services/push_notification_service.dart';
+import './services/order_realtime_notification_service.dart';
+
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -35,6 +42,12 @@ Future<void> main() async {
     anonKey: dotenv.env['SUPABASE_ANON_KEY']!,
   );
 
+  await Firebase.initializeApp(
+  options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+
   final prefs = await SharedPreferences.getInstance();
   final isAdminLoggedIn = prefs.getBool('is_admin_logged_in') ?? false;
   AdminController.isAdminLoggedIn = isAdminLoggedIn;
@@ -43,6 +56,9 @@ Future<void> main() async {
   final initialRoute = isAdminLoggedIn
       ? AppRoutes.admin
       : (hasSupabaseSession ? AppRoutes.root : AppRoutes.landing);
+
+  await PushNotificationService.init(navigatorKey: navigatorKey);
+  await OrderRealtimeNotificationService.init();
 
   runApp(MyApp(initialRoute: initialRoute));
 }
