@@ -5,7 +5,7 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
 import './services/push_notification_service.dart';
 import './services/order_realtime_notification_service.dart';
-
+import 'package:get_storage/get_storage.dart';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -59,9 +59,29 @@ Future<void> main() async {
 
   await PushNotificationService.init(navigatorKey: navigatorKey);
   await OrderRealtimeNotificationService.init();
+  
+  await _logFcmToken();
+  await GetStorage.init();
 
   runApp(MyApp(initialRoute: initialRoute));
 }
+
+Future<void> _logFcmToken() async {
+  final settings = await FirebaseMessaging.instance.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+
+  final token = await FirebaseMessaging.instance.getToken();
+  debugPrint('FCM_PERMISSION=${settings.authorizationStatus}');
+  debugPrint('FCM_TOKEN=$token');
+
+  FirebaseMessaging.instance.onTokenRefresh.listen((t) {
+    debugPrint('FCM_TOKEN_REFRESH=$t');
+  });
+}
+
 
 class MyApp extends StatelessWidget {
   final String initialRoute;

@@ -1,12 +1,21 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/payment_history_model.dart';
+import '../models/inbox_model.dart';
+import '../../../services/push_notification_service.dart';
 
 class NotifController extends GetxController {
   final SupabaseClient _client = Supabase.instance.client;
 
   final RxList<PaymentHistory> orders = <PaymentHistory>[].obs;
+
+  // Inbox FCM (dibawah notif pesanan)
+  final RxList<InboxNotification> fcmInbox = <InboxNotification>[].obs;
+  StreamSubscription<InboxNotification>? _fcmSub;
+
   final RxBool isLoading = false.obs;
   final RxBool isRefreshing = false.obs;
   final RxnString errorMessage = RxnString();
@@ -18,6 +27,16 @@ class NotifController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+
+    // load snapshot inbox yang sudah masuk sebelum page/controller dibuat
+    fcmInbox.assignAll(PushNotificationService.inboxSnapshot);
+
+    // realtime update ketika FCM masuk
+    _fcmSub = PushNotificationService.inboxStream.listen((item) {
+      fcmInbox.removeWhere((e) => e.id == item.id);
+      fcmInbox.insert(0, item);
+    });
+
     _bootstrap();
   }
 
@@ -67,7 +86,6 @@ class NotifController extends GetxController {
     if (userId == null) return;
 
     _channel?.unsubscribe();
-
     _channel = _client.channel('notif:payment_history:$userId');
 
     _channel!
@@ -89,6 +107,7 @@ class NotifController extends GetxController {
 
   @override
   void onClose() {
+    _fcmSub?.cancel();
     _channel?.unsubscribe();
     super.onClose();
   }

@@ -47,25 +47,57 @@ class NotifPage extends GetView<NotifController> {
                     _EmptyCard(),
                   ],
                 )
+                
               : ListView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(14),
-                  itemCount: controller.orders.length,
-                  itemBuilder: (context, i) {
-                    final o = controller.orders[i];
+    physics: const AlwaysScrollableScrollPhysics(),
+    padding: const EdgeInsets.all(14),
+    itemCount: controller.orders.length +
+        (controller.fcmInbox.isEmpty ? 0 : (1 + controller.fcmInbox.length)),
+    itemBuilder: (context, i) {
+      final orderLen = controller.orders.length;
 
-                    final title = 'Status: ${o.status}';
-                    final subtitle =
-                        '${o.foodOrdered}\n${money.format(o.cost)} • ${o.paymentMethod}\n${dateFmt.format(o.paidWhen.toLocal())}'
-                        '${(o.address != null && o.address!.trim().isNotEmpty) ? '\nAlamat: ${o.address}' : ''}';
+      // 1) Bagian notif pesanan (Supabase payment_history)
+      if (i < orderLen) {
+        final o = controller.orders[i];
 
-                    return _notifCard(
-                      title: title,
-                      subtitle: subtitle,
-                      icon: Icons.receipt_long_rounded,
-                    );
-                  },
-                ),
+        final title = 'Status: ${o.status}';
+        final subtitle =
+            '${o.foodOrdered}\n${money.format(o.cost)} • ${o.paymentMethod}\n${dateFmt.format(o.paidWhen.toLocal())}'
+            '${(o.address != null && o.address!.trim().isNotEmpty) ? '\nAlamat: ${o.address}' : ''}';
+
+        return _notifCard(
+          title: title,
+          subtitle: subtitle,
+          icon: Icons.receipt_long_rounded,
+        );
+      }
+
+      // 2) Bagian inbox FCM (dibawah notif pesanan)
+      if (controller.fcmInbox.isNotEmpty) {
+        final idx = i - orderLen;
+
+        // header section
+        if (idx == 0) {
+          return const _SectionHeader(title: 'Notifikasi lainnya');
+        }
+
+        final n = controller.fcmInbox[idx - 1];
+        final subtitle = [
+          if (n.body.trim().isNotEmpty) n.body.trim(),
+          dateFmt.format(n.receivedAt.toLocal()),
+        ].join('\n');
+
+        return _notifCard(
+          title: n.title,
+          subtitle: subtitle,
+          icon: Icons.notifications_rounded,
+        );
+      }
+
+      return const SizedBox.shrink();
+    },
+  ),
+
         );
       }),
     );
@@ -184,3 +216,24 @@ class _EmptyCard extends StatelessWidget {
     );
   }
 }
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  const _SectionHeader({required this.title});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6, bottom: 10, left: 6, right: 6),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 13,
+          color: Color(0xFF6B7280),
+        ),
+      ),
+    );
+  }
+}
+
