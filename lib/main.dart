@@ -60,10 +60,49 @@ Future<void> main() async {
   await PushNotificationService.init(navigatorKey: navigatorKey);
   await OrderRealtimeNotificationService.init();
   
-  await _logFcmToken();
   await GetStorage.init();
 
   runApp(MyApp(initialRoute: initialRoute));
+  unawaited(_initNotificationsSafely());
+unawaited(_logFcmTokenSafely());
+}
+
+Future<void> _initNotificationsSafely() async {
+  try {
+    await PushNotificationService.init(navigatorKey: navigatorKey);
+  } catch (e, s) {
+    debugPrint('PushNotificationService init gagal: $e');
+    debugPrintStack(stackTrace: s);
+  }
+
+  try {
+    await OrderRealtimeNotificationService.init();
+  } catch (e, s) {
+    debugPrint('OrderRealtimeNotificationService init gagal: $e');
+    debugPrintStack(stackTrace: s);
+  }
+}
+
+Future<void> _logFcmTokenSafely() async {
+  try {
+    final settings = await FirebaseMessaging.instance.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    final token = await FirebaseMessaging.instance.getToken();
+
+    debugPrint('FCM_PERMISSION=${settings.authorizationStatus}');
+    debugPrint('FCM_TOKEN=$token');
+
+    FirebaseMessaging.instance.onTokenRefresh.listen((t) {
+      debugPrint('FCM_TOKEN_REFRESH=$t');
+    });
+  } catch (e, s) {
+    debugPrint('FCM token gagal diambil, app tetap jalan: $e');
+    debugPrintStack(stackTrace: s);
+  }
 }
 
 Future<void> _logFcmToken() async {
