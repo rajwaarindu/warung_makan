@@ -8,7 +8,9 @@ import '../controllers/admin_controller.dart';
 import '../models/admin_model.dart';
 
 class AdminMenuPage extends StatefulWidget {
-  const AdminMenuPage({super.key});
+  final AdminController? controller;
+
+  const AdminMenuPage({super.key, this.controller});
 
   @override
   State<AdminMenuPage> createState() => _AdminMenuPageState();
@@ -35,16 +37,17 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
 
   @override
   void initState() {
-  super.initState();
-  controller = Get.isRegistered<AdminController>()
-      ? Get.find<AdminController>()
-      : Get.put(AdminController());
+    super.initState();
+    controller =
+        widget.controller ??
+        (Get.isRegistered<AdminController>()
+            ? Get.find<AdminController>()
+            : Get.put(AdminController()));
 
-  if (controller.isAdmin && controller.foods.isEmpty) {
-    controller.fetchFoods();
+    if (controller.isAdmin && controller.foods.isEmpty) {
+      controller.fetchFoods();
+    }
   }
-}
-
 
   @override
   void dispose() {
@@ -56,8 +59,10 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
   }
 
   Future<void> _pickImage(BuildContext sheetContext) async {
-    final XFile? picked =
-        await _picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final XFile? picked = await _picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
     if (picked == null) return;
 
     final bytes = await picked.readAsBytes();
@@ -198,10 +203,20 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: _pickedImageBytes != null
-                              ? Image.memory(_pickedImageBytes!, fit: BoxFit.cover)
-                              : (_editingFood != null && _editingFood!.imageUrl.isNotEmpty
-                                  ? Image.network(_editingFood!.imageUrl, fit: BoxFit.cover)
-                                  : const Icon(Icons.fastfood, color: Colors.grey)),
+                              ? Image.memory(
+                                  _pickedImageBytes!,
+                                  fit: BoxFit.cover,
+                                )
+                              : (_editingFood != null &&
+                                        _editingFood!.imageUrl.isNotEmpty
+                                    ? Image.network(
+                                        _editingFood!.imageUrl,
+                                        fit: BoxFit.cover,
+                                      )
+                                    : const Icon(
+                                        Icons.fastfood,
+                                        color: Colors.grey,
+                                      )),
                         ),
                       ),
                       const SizedBox(width: 16),
@@ -216,7 +231,10 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            icon: const Icon(Icons.image_rounded, color: _primary),
+                            icon: const Icon(
+                              Icons.image_rounded,
+                              color: _primary,
+                            ),
                             label: const Text(
                               'Pilih dari Galeri',
                               style: TextStyle(
@@ -261,7 +279,10 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                                       name: _nameController.text.trim(),
                                       price: _priceController.text.trim(),
                                       category: _categoryController.text.trim(),
-                                      description: _descriptionController.text.trim().isEmpty
+                                      description:
+                                          _descriptionController.text
+                                              .trim()
+                                              .isEmpty
                                           ? null
                                           : _descriptionController.text.trim(),
                                       imageBytes: _pickedImageBytes,
@@ -272,7 +293,10 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                                       name: _nameController.text.trim(),
                                       price: _priceController.text.trim(),
                                       category: _categoryController.text.trim(),
-                                      description: _descriptionController.text.trim().isEmpty
+                                      description:
+                                          _descriptionController.text
+                                              .trim()
+                                              .isEmpty
                                           ? null
                                           : _descriptionController.text.trim(),
                                       newImageBytes: _pickedImageBytes,
@@ -288,9 +312,11 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                                 final isCreate = _editingFood == null;
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: Text(isCreate
-                                        ? 'Menu berhasil ditambahkan'
-                                        : 'Menu berhasil diperbarui'),
+                                    content: Text(
+                                      isCreate
+                                          ? 'Menu berhasil ditambahkan'
+                                          : 'Menu berhasil diperbarui',
+                                    ),
                                     backgroundColor: Colors.green,
                                     behavior: SnackBarBehavior.floating,
                                     margin: const EdgeInsets.all(16),
@@ -320,7 +346,9 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            _editingFood == null ? 'Simpan Menu' : 'Update Menu',
+                            _editingFood == null
+                                ? 'Simpan Menu'
+                                : 'Update Menu',
                             style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
                           if (_isSaving) ...[
@@ -353,7 +381,9 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
       builder: (dialogContext) {
         return AlertDialog(
           title: const Text('Hapus Menu'),
-          content: Text('Yakin ingin menghapus "${food.name}" dari daftar menu?'),
+          content: Text(
+            'Yakin ingin menghapus "${food.name}" dari daftar menu?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
@@ -375,7 +405,8 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
                     ),
                   );
                 } else {
-                  final msg = controller.errorMessage.value ?? 'Gagal menghapus menu';
+                  final msg =
+                      controller.errorMessage.value ?? 'Gagal menghapus menu';
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(msg),
@@ -410,7 +441,9 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
       }
 
       if (controller.foods.isEmpty) {
-        return const Center(child: Text('Belum ada menu. Tambahkan menu baru.'));
+        return const Center(
+          child: Text('Belum ada menu. Tambahkan menu baru.'),
+        );
       }
 
       return ListView.separated(
@@ -425,8 +458,10 @@ class _AdminMenuPageState extends State<AdminMenuPage> {
             ),
             elevation: 2,
             child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: food.imageUrl.isNotEmpty

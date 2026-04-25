@@ -3,11 +3,21 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../controllers/admin_controller.dart';
+import '../controllers/admin_history_controller.dart';
 import 'admin_history_page.dart';
 import 'admin_menu_page.dart';
 
 class AdminPage extends StatefulWidget {
-  const AdminPage({super.key});
+  final AdminController? controller;
+  final AdminController? menuController;
+  final AdminHistoryController? historyController;
+
+  const AdminPage({
+    super.key,
+    this.controller,
+    this.menuController,
+    this.historyController,
+  });
 
   @override
   State<AdminPage> createState() => _AdminPageState();
@@ -24,9 +34,11 @@ class _AdminPageState extends State<AdminPage> {
   @override
   void initState() {
     super.initState();
-    controller = Get.isRegistered<AdminController>()
-        ? Get.find<AdminController>()
-        : Get.put(AdminController());
+    controller =
+        widget.controller ??
+        (Get.isRegistered<AdminController>()
+            ? Get.find<AdminController>()
+            : Get.put(AdminController()));
   }
 
   Future<void> _showLogoutDialog() async {
@@ -43,10 +55,7 @@ class _AdminPageState extends State<AdminPage> {
             ),
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text(
-                'Logout',
-                style: TextStyle(color: Colors.red),
-              ),
+              child: const Text('Logout', style: TextStyle(color: Colors.red)),
             ),
           ],
         );
@@ -58,8 +67,7 @@ class _AdminPageState extends State<AdminPage> {
       await prefs.setBool('is_admin_logged_in', false);
       AdminController.isAdminLoggedIn = false;
       if (!mounted) return;
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/login', (route) => false);
+      Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
     }
   }
 
@@ -174,8 +182,14 @@ class _AdminPageState extends State<AdminPage> {
               switchInCurve: Curves.easeOutCubic,
               switchOutCurve: Curves.easeOutCubic,
               child: _pageIndex == 0
-                  ? const AdminMenuPage(key: ValueKey('menu'))
-                  : const AdminHistoryPage(key: ValueKey('history')),
+                  ? AdminMenuPage(
+                      key: const ValueKey('menu'),
+                      controller: widget.menuController,
+                    )
+                  : AdminHistoryPage(
+                      key: const ValueKey('history'),
+                      controller: widget.historyController,
+                    ),
             ),
           ),
         ],

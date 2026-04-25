@@ -4,16 +4,27 @@ import 'package:intl/intl.dart';
 
 import '../controllers/notif_controller.dart';
 
-class NotifPage extends GetView<NotifController> {
-  const NotifPage({super.key});
+class NotifPage extends StatelessWidget {
+  final NotifController? controller;
+
+  const NotifPage({super.key, this.controller});
 
   static const Color _primary = Color(0xFF8B0000);
   static const Color _bg = Color(0xFFF6F6F8);
 
   @override
   Widget build(BuildContext context) {
-    final money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final money = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
     final dateFmt = DateFormat('dd MMM yyyy, HH:mm', 'id_ID');
+    final NotifController notifController =
+        controller ??
+        (Get.isRegistered<NotifController>()
+            ? Get.find<NotifController>()
+            : Get.put(NotifController()));
 
     return Scaffold(
       backgroundColor: _bg,
@@ -23,12 +34,12 @@ class NotifPage extends GetView<NotifController> {
         foregroundColor: Colors.white,
       ),
       body: Obx(() {
-        if (controller.isLoading.value) {
+        if (notifController.isLoading.value) {
           return const Center(child: CircularProgressIndicator());
         }
 
-        final err = controller.errorMessage.value;
-        if (err != null && controller.orders.isEmpty) {
+        final err = notifController.errorMessage.value;
+        if (err != null && notifController.orders.isEmpty) {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -38,66 +49,67 @@ class NotifPage extends GetView<NotifController> {
         }
 
         return RefreshIndicator(
-          onRefresh: controller.refresh,
-          child: controller.orders.isEmpty
+          onRefresh: notifController.refresh,
+          child: notifController.orders.isEmpty
               ? ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(14),
-                  children: const [
-                    _EmptyCard(),
-                  ],
+                  children: const [_EmptyCard()],
                 )
-                
               : ListView.builder(
-    physics: const AlwaysScrollableScrollPhysics(),
-    padding: const EdgeInsets.all(14),
-    itemCount: controller.orders.length +
-        (controller.fcmInbox.isEmpty ? 0 : (1 + controller.fcmInbox.length)),
-    itemBuilder: (context, i) {
-      final orderLen = controller.orders.length;
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(14),
+                  itemCount:
+                      notifController.orders.length +
+                      (notifController.fcmInbox.isEmpty
+                          ? 0
+                          : (1 + notifController.fcmInbox.length)),
+                  itemBuilder: (context, i) {
+                    final orderLen = notifController.orders.length;
 
-      // 1) Bagian notif pesanan (Supabase payment_history)
-      if (i < orderLen) {
-        final o = controller.orders[i];
+                    // 1) Bagian notif pesanan (Supabase payment_history)
+                    if (i < orderLen) {
+                      final o = notifController.orders[i];
 
-        final title = 'Status: ${o.status}';
-        final subtitle =
-            '${o.foodOrdered}\n${money.format(o.cost)} • ${o.paymentMethod}\n${dateFmt.format(o.paidWhen.toLocal())}'
-            '${(o.address != null && o.address!.trim().isNotEmpty) ? '\nAlamat: ${o.address}' : ''}';
+                      final title = 'Status: ${o.status}';
+                      final subtitle =
+                          '${o.foodOrdered}\n${money.format(o.cost)} • ${o.paymentMethod}\n${dateFmt.format(o.paidWhen.toLocal())}'
+                          '${(o.address != null && o.address!.trim().isNotEmpty) ? '\nAlamat: ${o.address}' : ''}';
 
-        return _notifCard(
-          title: title,
-          subtitle: subtitle,
-          icon: Icons.receipt_long_rounded,
-        );
-      }
+                      return _notifCard(
+                        title: title,
+                        subtitle: subtitle,
+                        icon: Icons.receipt_long_rounded,
+                      );
+                    }
 
-      // 2) Bagian inbox FCM (dibawah notif pesanan)
-      if (controller.fcmInbox.isNotEmpty) {
-        final idx = i - orderLen;
+                    // 2) Bagian inbox FCM (dibawah notif pesanan)
+                    if (notifController.fcmInbox.isNotEmpty) {
+                      final idx = i - orderLen;
 
-        // header section
-        if (idx == 0) {
-          return const _SectionHeader(title: 'Notifikasi lainnya');
-        }
+                      // header section
+                      if (idx == 0) {
+                        return const _SectionHeader(
+                          title: 'Notifikasi lainnya',
+                        );
+                      }
 
-        final n = controller.fcmInbox[idx - 1];
-        final subtitle = [
-          if (n.body.trim().isNotEmpty) n.body.trim(),
-          dateFmt.format(n.receivedAt.toLocal()),
-        ].join('\n');
+                      final n = notifController.fcmInbox[idx - 1];
+                      final subtitle = [
+                        if (n.body.trim().isNotEmpty) n.body.trim(),
+                        dateFmt.format(n.receivedAt.toLocal()),
+                      ].join('\n');
 
-        return _notifCard(
-          title: n.title,
-          subtitle: subtitle,
-          icon: Icons.notifications_rounded,
-        );
-      }
+                      return _notifCard(
+                        title: n.title,
+                        subtitle: subtitle,
+                        icon: Icons.notifications_rounded,
+                      );
+                    }
 
-      return const SizedBox.shrink();
-    },
-  ),
-
+                    return const SizedBox.shrink();
+                  },
+                ),
         );
       }),
     );
@@ -191,7 +203,10 @@ class _EmptyCard extends StatelessWidget {
               color: const Color(0xFFF3F4F6),
               borderRadius: BorderRadius.circular(18),
             ),
-            child: const Icon(Icons.notifications_off_rounded, color: Color(0xFF6B7280)),
+            child: const Icon(
+              Icons.notifications_off_rounded,
+              color: Color(0xFF6B7280),
+            ),
           ),
           const SizedBox(height: 12),
           const Text(
@@ -206,10 +221,7 @@ class _EmptyCard extends StatelessWidget {
           const Text(
             'Tarik ke bawah untuk refresh.',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Color(0xFF6B7280),
-              height: 1.35,
-            ),
+            style: TextStyle(color: Color(0xFF6B7280), height: 1.35),
           ),
         ],
       ),
@@ -236,4 +248,3 @@ class _SectionHeader extends StatelessWidget {
     );
   }
 }
-

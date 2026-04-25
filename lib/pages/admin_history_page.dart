@@ -6,7 +6,9 @@ import '../controllers/admin_history_controller.dart';
 import '../models/admin_history_model.dart';
 
 class AdminHistoryPage extends StatefulWidget {
-  const AdminHistoryPage({super.key});
+  final AdminHistoryController? controller;
+
+  const AdminHistoryPage({super.key, this.controller});
 
   @override
   State<AdminHistoryPage> createState() => _AdminHistoryPageState();
@@ -20,12 +22,16 @@ class _AdminHistoryPageState extends State<AdminHistoryPage> {
   @override
   void initState() {
     super.initState();
-    controller = Get.put(AdminHistoryController());
+    controller = widget.controller ?? Get.put(AdminHistoryController());
   }
 
   @override
   Widget build(BuildContext context) {
-    final money = NumberFormat.currency(locale: 'id_ID', symbol: 'Rp ', decimalDigits: 0);
+    final money = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
 
     return Obx(() {
       if (controller.isLoading.value) {
@@ -35,10 +41,7 @@ class _AdminHistoryPageState extends State<AdminHistoryPage> {
       final err = controller.errorMessage.value;
       if (err != null && controller.orders.isEmpty) {
         return Center(
-          child: Text(
-            err,
-            style: const TextStyle(color: Colors.red),
-          ),
+          child: Text(err, style: const TextStyle(color: Colors.red)),
         );
       }
 
@@ -64,11 +67,18 @@ class _AdminHistoryPageState extends State<AdminHistoryPage> {
                 ),
                 child: Column(
                   children: const [
-                    Icon(Icons.receipt_long, size: 46, color: Color(0xFF6B7280)),
+                    Icon(
+                      Icons.receipt_long,
+                      size: 46,
+                      color: Color(0xFF6B7280),
+                    ),
                     SizedBox(height: 10),
                     Text(
                       'Belum ada pesanan',
-                      style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
                     ),
                     SizedBox(height: 6),
                     Text(
@@ -98,11 +108,16 @@ class _AdminHistoryPageState extends State<AdminHistoryPage> {
               money: money,
               statuses: controller.statuses,
               onChangeStatus: (status) async {
-                final ok = await controller.updateStatus(uuid: o.uuid, status: status);
+                final ok = await controller.updateStatus(
+                  uuid: o.uuid,
+                  status: status,
+                );
                 if (!mounted) return;
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text(ok ? 'Status diperbarui' : 'Gagal memperbarui status'),
+                    content: Text(
+                      ok ? 'Status diperbarui' : 'Gagal memperbarui status',
+                    ),
                     backgroundColor: ok ? Colors.green : Colors.redAccent,
                     behavior: SnackBarBehavior.floating,
                     margin: const EdgeInsets.all(16),
@@ -141,7 +156,10 @@ class _OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dt = DateFormat('dd MMM yyyy • HH:mm', 'id_ID').format(order.paidWhen.toLocal());
+    final dt = DateFormat(
+      'dd MMM yyyy • HH:mm',
+      'id_ID',
+    ).format(order.paidWhen.toLocal());
 
     return Container(
       decoration: BoxDecoration(
@@ -176,11 +194,16 @@ class _OrderCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: _chipColor(order.status).withOpacity(0.12),
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: _chipColor(order.status).withOpacity(0.28)),
+                    border: Border.all(
+                      color: _chipColor(order.status).withOpacity(0.28),
+                    ),
                   ),
                   child: Text(
                     order.status,
@@ -220,7 +243,10 @@ class _OrderCard extends StatelessWidget {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF3F4F6),
                     borderRadius: BorderRadius.circular(999),
@@ -246,7 +272,10 @@ class _OrderCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       order.address!.trim(),
-                      style: const TextStyle(color: Color(0xFF6B7280), height: 1.25),
+                      style: const TextStyle(
+                        color: Color(0xFF6B7280),
+                        height: 1.25,
+                      ),
                     ),
                   ),
                 ],
@@ -255,7 +284,11 @@ class _OrderCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Icon(Icons.swap_horiz, size: 18, color: Color(0xFF6B7280)),
+                const Icon(
+                  Icons.swap_horiz,
+                  size: 18,
+                  color: Color(0xFF6B7280),
+                ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(
@@ -267,7 +300,9 @@ class _OrderCard extends StatelessWidget {
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
-                        value: statuses.contains(order.status) ? order.status : statuses.first,
+                        value: statuses.contains(order.status)
+                            ? order.status
+                            : statuses.first,
                         isExpanded: true,
                         borderRadius: BorderRadius.circular(14),
                         items: statuses
@@ -276,7 +311,9 @@ class _OrderCard extends StatelessWidget {
                                 value: s,
                                 child: Text(
                                   s,
-                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             )

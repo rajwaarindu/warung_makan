@@ -7,10 +7,33 @@ import 'package:latlong2/latlong.dart';
 
 import '../bindings/payment_binding.dart';
 import '../bindings/profile_binding.dart';
+import '../controllers/payment_controller.dart';
+import '../controllers/profile_controller.dart';
 import '../models/cart_model.dart';
 
 class PaymentPage extends StatefulWidget {
-  const PaymentPage({super.key});
+  final PaymentController? paymentController;
+  final ProfileController? profileController;
+  final String? initialSelectedMethod;
+  final LatLng? initialSelectedLatLng;
+  final String? initialAddressText;
+  final String? initialLocationSource;
+  final String? initialGpsDebugInfo;
+  final String? initialNetworkDebugInfo;
+  final bool showMap;
+
+  const PaymentPage({
+    super.key,
+    this.paymentController,
+    this.profileController,
+    this.initialSelectedMethod,
+    this.initialSelectedLatLng,
+    this.initialAddressText,
+    this.initialLocationSource,
+    this.initialGpsDebugInfo,
+    this.initialNetworkDebugInfo,
+    this.showMap = true,
+  });
 
   @override
   State<PaymentPage> createState() => _PaymentPageState();
@@ -28,6 +51,23 @@ class _PaymentPageState extends State<PaymentPage> {
   bool _isGettingLocation = false;
   String? _gpsDebugInfo;
   String? _networkDebugInfo;
+
+  PaymentController get _paymentController =>
+      widget.paymentController ?? PaymentBinding.controller;
+
+  ProfileController get _profileController =>
+      widget.profileController ?? ProfileBinding.controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMethod = widget.initialSelectedMethod;
+    _selectedLatLng = widget.initialSelectedLatLng;
+    _addressText = widget.initialAddressText;
+    _locationSource = widget.initialLocationSource;
+    _gpsDebugInfo = widget.initialGpsDebugInfo;
+    _networkDebugInfo = widget.initialNetworkDebugInfo;
+  }
 
   @override
   void dispose() {
@@ -74,7 +114,7 @@ class _PaymentPageState extends State<PaymentPage> {
           title: const Text('Izin lokasi ditolak permanen'),
           content: const Text(
             'Aplikasi tidak dapat mengakses lokasi. '
-                'Buka pengaturan sistem dan izinkan akses lokasi untuk aplikasi.',
+            'Buka pengaturan sistem dan izinkan akses lokasi untuk aplikasi.',
           ),
           actions: [
             TextButton(
@@ -107,8 +147,9 @@ class _PaymentPageState extends State<PaymentPage> {
       final start = DateTime.now();
 
       final position = await Geolocator.getCurrentPosition(
-        desiredAccuracy:
-        useGps ? LocationAccuracy.bestForNavigation : LocationAccuracy.low,
+        desiredAccuracy: useGps
+            ? LocationAccuracy.bestForNavigation
+            : LocationAccuracy.low,
         timeLimit: const Duration(seconds: 10),
       );
 
@@ -119,17 +160,17 @@ class _PaymentPageState extends State<PaymentPage> {
       setState(() {
         _selectedLatLng = latLng;
         _addressText =
-        'Lat: ${position.latitude.toStringAsFixed(6)}, '
+            'Lat: ${position.latitude.toStringAsFixed(6)}, '
             'Lng: ${position.longitude.toStringAsFixed(6)} '
             '(${useGps ? 'GPS' : 'Network'})';
 
         if (useGps) {
           _gpsDebugInfo =
-          'Acc: ${position.accuracy.toStringAsFixed(1)} m, '
+              'Acc: ${position.accuracy.toStringAsFixed(1)} m, '
               'Time: ${elapsedMs} ms';
         } else {
           _networkDebugInfo =
-          'Acc: ${position.accuracy.toStringAsFixed(1)} m, '
+              'Acc: ${position.accuracy.toStringAsFixed(1)} m, '
               'Time: ${elapsedMs} ms';
         }
 
@@ -142,8 +183,8 @@ class _PaymentPageState extends State<PaymentPage> {
 
       debugPrint(
         '[LOCATION][${useGps ? 'GPS' : 'Network'}] '
-            'lat=${position.latitude}, lng=${position.longitude}, '
-            'accuracy=${position.accuracy}, time=${elapsedMs}ms',
+        'lat=${position.latitude}, lng=${position.longitude}, '
+        'accuracy=${position.accuracy}, time=${elapsedMs}ms',
       );
     } catch (e) {
       // Kalau gagal, lokasi lama tetap dipertahankan sebagai fallback.
@@ -220,7 +261,7 @@ class _PaymentPageState extends State<PaymentPage> {
           title: const Text('Alamat belum diisi'),
           content: const Text(
             'Silakan pilih alamat pengiriman dengan tombol lokasi '
-                'atau dengan mengetuk peta.',
+            'atau dengan mengetuk peta.',
           ),
           actions: [
             TextButton(
@@ -240,7 +281,7 @@ class _PaymentPageState extends State<PaymentPage> {
     });
 
     try {
-      final user = await ProfileBinding.controller.getCurrentUser();
+      final user = await _profileController.getCurrentUser();
 
       if (user == null) {
         if (!mounted) return;
@@ -272,7 +313,7 @@ class _PaymentPageState extends State<PaymentPage> {
       final method = _selectedMethod!;
       final address = _addressText!;
 
-      await PaymentBinding.controller.savePaymentHistory(
+      await _paymentController.savePaymentHistory(
         username: user.username,
         email: user.email,
         orderedItems: orderedItems,
@@ -406,10 +447,7 @@ class _PaymentPageState extends State<PaymentPage> {
                 if (_selectedLatLng != null || _addressText != null)
                   TextButton.icon(
                     onPressed: _resetLocation,
-                    icon: const Icon(
-                      Icons.clear,
-                      size: 16,
-                    ),
+                    icon: const Icon(Icons.clear, size: 16),
                     label: const Text(
                       'Hapus lokasi',
                       style: TextStyle(fontSize: 12),
@@ -439,13 +477,13 @@ class _PaymentPageState extends State<PaymentPage> {
                         : () => _getLocation(useGps: true),
                     icon: _isGettingLocation && _locationSource == 'GPS'
                         ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
                         : const Icon(Icons.gps_fixed),
                     label: const Text(
                       'Lokasi via GPS',
@@ -471,12 +509,10 @@ class _PaymentPageState extends State<PaymentPage> {
                         : () => _getLocation(useGps: false),
                     icon: _isGettingLocation && _locationSource == 'Network'
                         ? const SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
                         : const Icon(Icons.wifi_tethering),
                     label: const Text(
                       'Lokasi via Network',
@@ -505,44 +541,53 @@ class _PaymentPageState extends State<PaymentPage> {
               height: 200,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: FlutterMap(
-                  mapController: _mapController,
-                  options: MapOptions(
-                    initialCenter: defaultCenter,
-                    initialZoom: _selectedLatLng != null ? 16 : 13,
-                    onTap: (tapPosition, latLng) {
-                      setState(() {
-                        _selectedLatLng = latLng;
-                        _locationSource = 'Manual';
-                        _addressText =
-                        'Lat: ${latLng.latitude.toStringAsFixed(6)}, '
-                            'Lng: ${latLng.longitude.toStringAsFixed(6)} (Manual)';
-                      });
-                    },
-                  ),
-                  children: [
-                    TileLayer(
-                      urlTemplate:
-                      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                      userAgentPackageName: 'com.example.warung_makan',
-                    ),
-                    if (_selectedLatLng != null)
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: _selectedLatLng!,
-                            width: 40,
-                            height: 40,
-                            child: const Icon(
-                              Icons.location_pin,
-                              size: 40,
-                              color: Colors.red,
-                            ),
+                child: widget.showMap
+                    ? FlutterMap(
+                        mapController: _mapController,
+                        options: MapOptions(
+                          initialCenter: defaultCenter,
+                          initialZoom: _selectedLatLng != null ? 16 : 13,
+                          onTap: (tapPosition, latLng) {
+                            setState(() {
+                              _selectedLatLng = latLng;
+                              _locationSource = 'Manual';
+                              _addressText =
+                                  'Lat: ${latLng.latitude.toStringAsFixed(6)}, '
+                                  'Lng: ${latLng.longitude.toStringAsFixed(6)} (Manual)';
+                            });
+                          },
+                        ),
+                        children: [
+                          TileLayer(
+                            urlTemplate:
+                                'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                            userAgentPackageName: 'com.example.warung_makan',
                           ),
+                          if (_selectedLatLng != null)
+                            MarkerLayer(
+                              markers: [
+                                Marker(
+                                  point: _selectedLatLng!,
+                                  width: 40,
+                                  height: 40,
+                                  child: const Icon(
+                                    Icons.location_pin,
+                                    size: 40,
+                                    color: Colors.red,
+                                  ),
+                                ),
+                              ],
+                            ),
                         ],
+                      )
+                    : Container(
+                        color: const Color(0xFFF3F4F6),
+                        alignment: Alignment.center,
+                        child: const Text(
+                          'Peta lokasi dinonaktifkan untuk pengujian',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
-                  ],
-                ),
               ),
             ),
 
@@ -567,16 +612,15 @@ class _PaymentPageState extends State<PaymentPage> {
                 onPressed: _isProcessing ? null : _handlePayment,
                 icon: _isProcessing
                     ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
-                  ),
-                )
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
                     : const Icon(Icons.check_circle_outline),
-                label:
-                Text(_isProcessing ? 'Memproses...' : 'Bayar Sekarang'),
+                label: Text(_isProcessing ? 'Memproses...' : 'Bayar Sekarang'),
               ),
             ),
           ],

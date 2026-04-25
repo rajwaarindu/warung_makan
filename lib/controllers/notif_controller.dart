@@ -5,7 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/payment_history_model.dart';
 import '../models/inbox_model.dart';
-import '../../../services/push_notification_service.dart';
+import '../services/push_notification_service.dart';
 
 class NotifController extends GetxController {
   final SupabaseClient _client = Supabase.instance.client;

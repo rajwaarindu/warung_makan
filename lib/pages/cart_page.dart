@@ -6,7 +6,9 @@ import '../bindings/popular_food_binding.dart';
 import '../controllers/popular_food_controller.dart';
 
 class CartPage extends StatefulWidget {
-  const CartPage({super.key});
+  final PopularFoodController? popularFoodController;
+
+  const CartPage({super.key, this.popularFoodController});
 
   @override
   State<CartPage> createState() => _CartPageState();
@@ -20,7 +22,8 @@ class _CartPageState extends State<CartPage> {
   @override
   void initState() {
     super.initState();
-    _popularController = PopularFoodBinding.controller;
+    _popularController =
+        widget.popularFoodController ?? PopularFoodBinding.controller;
     _loadPopularFromHistory();
   }
 
@@ -45,9 +48,9 @@ class _CartPageState extends State<CartPage> {
     final popularFood = _popularFood;
     final bool showPopular =
         !_popularLoading &&
-            popularFood != null &&
-            cart.quantityOf(popularFood) == 0 &&
-            items.isNotEmpty;
+        popularFood != null &&
+        cart.quantityOf(popularFood) == 0 &&
+        items.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
@@ -57,112 +60,112 @@ class _CartPageState extends State<CartPage> {
       ),
       body: items.isEmpty
           ? const Center(
-        child: Text(
-          'Keranjang masih kosong',
-          style: TextStyle(fontSize: 16),
-        ),
-      )
+              child: Text(
+                'Keranjang masih kosong',
+                style: TextStyle(fontSize: 16),
+              ),
+            )
           : Column(
-        children: [
-          Expanded(
-            child: ListView.builder(
-              itemCount: items.length,
-              itemBuilder: (context, index) {
-                final item = items[index];
-                final quantity = cart.quantityOf(item);
-
-                return ListTile(
-                  leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      item.imageUrl,
-                      width: 56,
-                      height: 56,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                      const Icon(
-                        Icons.fastfood,
-                        size: 40,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ),
-                  title: Text(item.name),
-                  subtitle: Text('${item.price} x $quantity'),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      IconButton(
-                        icon: const Icon(Icons.remove_circle_outline),
-                        onPressed: () {
-                          cart.decreaseQuantity(item);
-                          setState(() {});
-                        },
-                      ),
-                      Text(
-                        '$quantity',
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      IconButton(
-                        icon: const Icon(Icons.add_circle_outline),
-                        onPressed: () {
-                          cart.addToCart(item);
-                          setState(() {});
-                        },
-                      ),
-                    ],
-                  ),
-                  onLongPress: () {
-                    cart.removeFromCart(item);
-                    setState(() {});
-                  },
-                );
-              },
-            ),
-          ),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Colors.black12)),
-              color: Colors.white,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (showPopular && popularFood != null)
-                  _buildPopularCard(popularFood, cart),
-                Text(
-                  'Total: Rp ${cart.totalPrice.toStringAsFixed(0)}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                Expanded(
+                  child: ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (context, index) {
+                      final item = items[index];
+                      final quantity = cart.quantityOf(item);
+
+                      return ListTile(
+                        leading: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.network(
+                            item.imageUrl,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                                  Icons.fastfood,
+                                  size: 40,
+                                  color: Colors.grey,
+                                ),
+                          ),
+                        ),
+                        title: Text(item.name),
+                        subtitle: Text('${item.price} x $quantity'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () {
+                                cart.decreaseQuantity(item);
+                                setState(() {});
+                              },
+                            ),
+                            Text(
+                              '$quantity',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.add_circle_outline),
+                              onPressed: () {
+                                cart.addToCart(item);
+                                setState(() {});
+                              },
+                            ),
+                          ],
+                        ),
+                        onLongPress: () {
+                          cart.removeFromCart(item);
+                          setState(() {});
+                        },
+                      );
+                    },
                   ),
                 ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushNamed(context, '/payment');
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF8B0000),
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: const BoxDecoration(
+                    border: Border(top: BorderSide(color: Colors.black12)),
+                    color: Colors.white,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (showPopular && popularFood != null)
+                        _buildPopularCard(popularFood, cart),
+                      Text(
+                        'Total: Rp ${cart.totalPrice.toStringAsFixed(0)}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 18,
+                        ),
                       ),
-                    ),
-                    child: const Text('Lanjut ke Pembayaran'),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: () {
+                            Navigator.pushNamed(context, '/payment');
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF8B0000),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: const Text('Lanjut ke Pembayaran'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -173,9 +176,7 @@ class _CartPageState extends State<CartPage> {
       decoration: BoxDecoration(
         color: const Color(0xFFFFF3E0),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: const Color(0xFF8B0000).withOpacity(0.2),
-        ),
+        border: Border.all(color: const Color(0xFF8B0000).withOpacity(0.2)),
       ),
       child: Row(
         children: [
@@ -202,10 +203,7 @@ class _CartPageState extends State<CartPage> {
                 const SizedBox(height: 2),
                 Text(
                   popularFood.price,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Colors.black87,
-                  ),
+                  style: const TextStyle(fontSize: 14, color: Colors.black87),
                 ),
               ],
             ),
@@ -218,17 +216,14 @@ class _CartPageState extends State<CartPage> {
             style: ElevatedButton.styleFrom(
               backgroundColor: const Color(0xFF8B0000),
               foregroundColor: Colors.white,
-              padding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
             ),
             child: const Text(
               'Tambah',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],
